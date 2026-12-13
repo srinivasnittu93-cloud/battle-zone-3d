@@ -42,7 +42,15 @@ canvas{display:block}
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
 </script>
 <script type="module">
+ <script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
 import * as THREE from "three";
+ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const root=document.getElementById("game");
 const scene=new THREE.Scene();
@@ -92,16 +100,40 @@ for(let i=0;i<12;i++){
 }
 
 function character(color){
- const g=new THREE.Group();
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(color));
- body.position.y=1.25;body.castShadow=true;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,12),mat(0xffc99b));
- head.position.y=2.15;g.add(head);
- const helmet=new THREE.Mesh(new THREE.SphereGeometry(.37,12,8,0,Math.PI*2,0,Math.PI/2),mat(0x253c5a));
- helmet.position.y=2.3;g.add(helmet);
- const gun=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.85),mat(0x222831));
- gun.position.set(.48,1.35,-.4);g.add(gun);
+ 
+const gltfLoader = new GLTFLoader();
+
+function character(color){
+ const g = new THREE.Group();
+
+ gltfLoader.load('./soldier.glb', (gltf) => {
+   const model = gltf.scene;
+
+   const box = new THREE.Box3().setFromObject(model);
+   const size = box.getSize(new THREE.Vector3());
+
+   if(size.y > 0){
+     model.scale.setScalar(2.4 / size.y);
+   }
+
+   const newBox = new THREE.Box3().setFromObject(model);
+   model.position.y -= newBox.min.y;
+
+   model.traverse((obj) => {
+     if(obj.isMesh){
+       obj.castShadow = true;
+       obj.receiveShadow = true;
+     }
+   });
+
+   g.add(model);
+ }, undefined, (error) => {
+   console.error('Soldier loading failed:', error);
+ });
+
  return g;
+}
+  
 }
 
 const player=character(0x2774d8);
